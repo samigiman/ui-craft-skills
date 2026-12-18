@@ -17,6 +17,12 @@ def main():
     suite = unittest.defaultTestLoader.discover(str(root / "tests"))
     names = [test.id() for test in flatten(suite)]
     required = {
+        "test_clients.ClientTests.test_claude_stop",
+        "test_clients.ClientTests.test_codex_stop",
+        "test_clients.ClientTests.test_unarmed",
+        "test_clients.ClientTests.test_missing_registration",
+        "test_clients.ClientTests.test_duplicate_registration",
+        "test_clients.ClientTests.test_failing_client_cannot_report_success",
         "test_stop.StopHookTests.test_unchanged_checkout_does_not_block",
         "test_stop.StopHookTests.test_missing_task_does_not_activate",
         "test_stop.StopHookTests.test_identical_failure_stops_without_a_second_retry",

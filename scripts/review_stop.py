@@ -171,6 +171,9 @@ def main(args):
     config = read_json(HERE / "baseline.json")
     root = Path(config["root"])
     require(root == Path.cwd().resolve())
+    if args == ["ready"]:
+        require(overview(root) == config["files"])
+        return {"status": "ready"}, 0
     if len(args) == 2 and args[0] == "arm":
         return arm(args[1], config, root), 0
     require(args in (["status"], ["stop"]))

@@ -39,39 +39,60 @@ Require independent review of the workflow, permission settings, scripts,
 tests and dependency pins. Do not allow a change to these files to establish
 its own approval. Use a separate trusted review process when working alone.
 
-## Optional Stop adapter
+## Project Stop hooks for Claude Code and Codex
 
-Use a reviewed, clean, disposable checkout on macOS or Linux. The adapter
-supports a single existing skill document in an explicitly authorized edit.
-No local hook is enabled by checkout. Do not install hooks from an unreviewed
-pull request. The adapter records digests, time, codes and a hashed session
-reference outside the project. It never edits the document. On eligible
-validation failures it asks the editing agent for one correction and then
-tests the new bytes. A task permits up to three requests, lasts an hour and
-stops earlier on repeated state, changed control files or uncertain evidence.
-The local record is advisory. An independent environment must check the
-submitted bytes before accepting any change.
+The reviewed branch includes project-only registrations in `.claude/settings.json`
+and `.codex/hooks.json`. Both commands return empty JSON when there is no active
+task. They register no other event and grant no tool permissions. Avoid a second
+registration in your personal settings. No private paths or task IDs belong in
+version control.
 
-1. Review the code and chosen project. Run the offline command and full
-   suite. Keep the Python environment outside the project or in .venv.
-2. Run `python3 -I -B scripts/review_stop.py snippet /absolute/new-private-dir`
-   using a new path outside the checkout. Review the printed JSON. Merge the
-   new Stop entry into the intended local client configuration before preparing
-   the baseline. Codex uses .codex/hooks.json and Claude Code supports
-   .claude/settings.local.json. Keep these machine-specific settings local.
-   Preserve existing entries. Then run
-   `python3 -I -B scripts/review_stop.py prepare /absolute/new-private-dir`
-   with the same interpreter and path. Compare the output with the reviewed
-   definition. Only enable it after client review and trust. A configuration
-   change requires a fresh baseline.
-3. Run `python3 -I -B /absolute/new-private-dir/review_stop.py arm skills/ui-deslop/SKILL.md`
-   from the project root, substituting the authorized skill. Pass the returned
-   task token as UI_REVIEW_TASK to that edit session only. Start in the project
-   root. Do not arm a review-only session. Each Stop event must supply the
-   same root and session. Pending or missing evidence cannot certify success.
-4. With that token in the environment, run
-   `python3 -I -B /absolute/new-private-dir/review_stop.py status`.
-   Only a zero exit for the unchanged checked tree means pass. Check each
-   new task against a fresh reviewed baseline. Unset UI_REVIEW_TASK at the
-   end. To remove, unregister only the added hook and archive the private
-   evidence. No repository access token or deployment credential is needed.
+### Local setup on macOS or Linux
+
+1. Review this revision in a separate checkout. Use Python 3.10+ with the
+   dependency in `requirements-dev.txt`. Keep the interpreter available at a
+   stable path outside the checkout or in .venv. From the project root run
+   `python3 -I -B scripts/check.py` and `python3 -I -B scripts/ci_tests.py`.
+2. Run `python3 -I -B scripts/review_client.py setup` once for that reviewed
+   checkout. It verifies the two registrations and writes a private adapter,
+   baseline and fixed interpreter command in
+   `$HOME/.local/share/ui-craft-skills/stop-v1`. It leaves existing settings
+   and evidence intact. Never copy a command from an unreviewed branch into
+   your personal configuration.
+3. Open each local client interactively at the project root. Review the folder
+   and Stop command through the normal trust prompts and `/hooks`. Check that
+   the source matches the intended checkout. Codex requires explicit hook
+   trust. Do not bypass either client's review. Restart the client after
+   accepting a changed definition.
+4. To edit one existing document, choose one command below and replace its
+   example path with the authorized target. Make the request inside that
+   session, keeping the edit within the selected document. Run only one client
+   at a time against this checkout. Close it after the task to see the result.
+
+```bash
+python3 -I -B scripts/review_client.py claude skills/ui-deslop/SKILL.md
+python3 -I -B scripts/review_client.py codex skills/ui-deslop/SKILL.md
+```
+
+The launcher assigns a fresh task marker to the client process only. The
+first Stop event binds the task to that session. A missing marker, skipped
+hook, changed control file, unrecognized session, interrupted client, or
+incomplete run cannot certify an edit. Only exit code 0 and a final pass
+establish an unchanged verified result. The adapter retains only local
+check evidence and hashes. It never edits the document itself. On a verified
+structural failure the agent receives a fixed correction request. No raw
+terminal content is inserted. Repeated states stop early, with a maximum of
+three requests and one hour per task. Only the first verified edit ends a task.
+
+The baseline is tied to one physical checkout and interpreter. After reviewing
+and accepting a changed tree, close both clients and archive the private
+stop-v1 folder under a fresh name outside the checkout. Repeat setup against
+the reviewed tree. Unexpected drift must be investigated before this step.
+For ordinary or read-only sessions, start the clients normally with no
+UI_REVIEW_TASK. To disconnect, disable the project hooks in the clients,
+archive the adapter and switch away from this branch.
+
+CI exercises both registered commands with simulated client events. These tests
+do not establish that a particular desktop client has granted local trust.
+Keep the acceptance decision independent of the local evidence and review all
+control files separately. No merge, deployment or paid review is initiated.
