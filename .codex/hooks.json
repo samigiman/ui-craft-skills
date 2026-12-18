@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 35,
+            "command": "if [ -z \"${UI_REVIEW_TASK:-}\" ]; then printf '%s\\n' '{}'; else exec /bin/sh \"${HOME:?}/.local/share/ui-craft-skills/stop-v1/dispatch\"; fi"
+          }
+        ]
+      }
+    ]
+  }
+}

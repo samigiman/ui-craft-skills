@@ -15,6 +15,14 @@ EXPECTED = {
 }
 
 
+class UniqueLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        mapping = super().construct_mapping(node, deep=deep)
+        if len(mapping) != len(node.value):
+            raise ValueError('Duplicate metadata key')
+        return mapping
+
+
 def validate(root=ROOT):
     errors = []
     folders = {p.name for p in (root / 'skills').iterdir() if p.is_dir() and p.name != '__pycache__'}
@@ -27,12 +35,12 @@ def validate(root=ROOT):
             match = re.match(r'^---\n(.*?)\n---\n', text, re.S)
             if not match:
                 raise ValueError('Missing frontmatter')
-            front = yaml.safe_load(match.group(1))
-            if front.get('name') != name or not isinstance(front.get('description'), str) or not front['description'].strip():
+            front = yaml.load(match.group(1), Loader=UniqueLoader)
+            if not isinstance(front, dict) or front.get('name') != name or not isinstance(front.get('description'), str) or not front['description'].strip():
                 raise ValueError('Invalid name or description')
             if '[TODO:' in text:
                 raise ValueError('Unfinished scaffold')
-            interface = yaml.safe_load((folder / 'agents/openai.yaml').read_text())
+            interface = yaml.load((folder / 'agents/openai.yaml').read_text(), Loader=UniqueLoader)
             ui = interface['interface']
             if not 25 <= len(ui['short_description']) <= 64 or '$' + name not in ui['default_prompt']:
                 raise ValueError('Invalid UI metadata')
@@ -47,7 +55,11 @@ def validate(root=ROOT):
             if re.match(r'[a-z]+:', link) or link.startswith('#'):
                 continue
             target = link.split('#', 1)[0]
-            if target and not (file.parent / target).exists():
+            if not target:
+                continue
+            destination = file.parent / target
+            if (Path(target).is_absolute() or not destination.resolve().is_relative_to(root.resolve())
+                    or not destination.exists()):
                 errors.append(str(file.relative_to(root)) + ': broken link ' + link)
     return errors
 
